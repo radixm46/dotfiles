@@ -40,6 +40,7 @@
   (picofeedr-show-enclosure-image-preview-count . 2)
   (picofeedr-show-meta-order                    . '(title author date feed tags link enclosures))
   (picofeedr-show-date-format                   .  "%Y-%m-%d (%a) %k:%M")
+  :defvar picofeedr-unread-tag picofeedr-search-default-query
   :config
   (leaf *patch-picofeedr-faces
     :hook
@@ -60,8 +61,7 @@
   (picofeedr-search-register-tag-action
    'rdm/picofeedr-search-mark-later-unread
    "Add later and unread tags to selected targets."
-   :add (list "later" picofeedr-unread-tag)
-   )
+   :add (list "later" picofeedr-unread-tag))
 
   (picofeedr-search-register-tag-action
    'rdm/picofeedr-search-entry-mark-read
@@ -137,7 +137,7 @@ Does not open the show buffer."
     (interactive)
     (let* ((item (picofeedr-search-current-entry-item))
            (text (concat (picofeedr-entry-item-title item) "\n"
-                          (picofeedr-entry-item-link item))))
+                         (picofeedr-entry-item-link item))))
       (kill-new text)
       (message "Yanked: %s" text)))
 
@@ -231,41 +231,11 @@ Does not open the show buffer."
                   (message "xwidget-webkit-mode seems not available"))))
 
     (evil-define-key 'normal picofeedr-search-mode-map
-      "B" 'rdm/picofeedr-search-webkit-open)
-    ;; (defun rdm/elfeed-show-webkit-open (&optional use-generic-p)
-    ;;   "open with xwidget webkit browser"
-    ;;   (interactive "P")
-    ;;   (if (featurep 'xwidget-internal)
-    ;;       (let ((browse-url-browser-function #'xwidget-webkit-browse-url)
-    ;;             (entry (elfeed-search-selected t)))
-    ;;         (elfeed-untag entry 'later)
-    ;;         (elfeed-show-visit use-generic-p)
-    ;;         ;; switch buffer
-    ;;         (dolist (buff (buffer-list)
-    ;;                       (with-current-buffer buff
-    ;;                         (when (eq major-mode
-    ;;                                   #'xwidget-webkit-mode)
-    ;;                           (switch-to-buffer buff))))))
-    ;;     (message "xwidget-webkit-mode seems not available")))
-
-    ;; (evil-define-key 'normal elfeed-show-mode-map
-    ;;   "B" 'rdm/elfeed-show-webkit-open)
-    )
+      "B" 'rdm/picofeedr-search-webkit-open))
 
   (leaf *picofeedr-with-eww
     :defun rdm/picofeedr-search-eww-open
     :config
-    ;; eww
-    ;; (defun rdm/elfeed-show-eww-open (&optional use-generic-p)
-    ;;   "open with eww, untag \\='later\\='"
-    ;;   (interactive "P")
-    ;;   (let ((browse-url-browser-function #'eww-browse-url)
-    ;;         (entry (elfeed-search-selected t)))
-    ;;     (elfeed-untag entry 'later)
-    ;;     (elfeed-show-visit use-generic-p)))
-    ;; (evil-define-key 'normal elfeed-show-mode-map
-    ;;   "b" 'rdm/elfeed-show-eww-open)
-
     (picofeedr-search-register-open-action
      'rdm/picofeedr-search-eww-open
      "Open current entry URL with eww browser."
@@ -307,8 +277,8 @@ Returned keys are:
       "Open URL with mpv using YTDL-FORMAT."
       ;; first, check dependency
       (unless (or (fboundp 'mpv-play)
-                  (or (!executable-find "yt-dlp")
-                      (!executable-find "youtube-dl")))
+                  (!executable-find "yt-dlp")
+                  (!executable-find "youtube-dl"))
         (user-error "Cannot playback media, deps not satisfied (mpv and yt-dlp)"))
 
       (if (mpv-live-p) ;; if mpv instance already exists, check options
@@ -359,31 +329,30 @@ Returned keys are:
       "oa" 'rdm/picofeedr-search-mpv-play-audio))
   :hydra
   (hydra-picofeedr-search-open (nil nil)
-                            "open..."
-                            ;; ("d"  rdm/picofeedr-search-yt-dl     "download" :exit t)
-                            ("oh" rdm/picofeedr-search-mpv-play-high  "play (high)" :exit t)
-                            ("om" rdm/picofeedr-search-mpv-play-mid   "play (mid)" :exit t)
-                            ("ol" rdm/picofeedr-search-mpv-play-low   "play (low)" :exit t)
-                            ("oa" rdm/picofeedr-search-mpv-play-audio "play (audio)" :exit t)
-                            ("be" rdm/picofeedr-search-eww-open       "browser (eww)" :exit t)
-                            ("bm" rdm/picofeedr-search-w3m-open       "browser (w3m)" :exit t)
-                            ("bw" rdm/picofeedr-search-webkit-open    "browser (webkit)" :exit t)
-                            ("bb" rdm/picofeedr-search-browse-open    "browser (default)" :exit t))
+                               "open..."
+                               ;; ("d"  rdm/picofeedr-search-yt-dl     "download" :exit t)
+                               ("oh" rdm/picofeedr-search-mpv-play-high  "play (high)" :exit t)
+                               ("om" rdm/picofeedr-search-mpv-play-mid   "play (mid)" :exit t)
+                               ("ol" rdm/picofeedr-search-mpv-play-low   "play (low)" :exit t)
+                               ("oa" rdm/picofeedr-search-mpv-play-audio "play (audio)" :exit t)
+                               ("be" rdm/picofeedr-search-eww-open       "browser (eww)" :exit t)
+                               ("bm" rdm/picofeedr-search-w3m-open       "browser (w3m)" :exit t)
+                               ("bw" rdm/picofeedr-search-webkit-open    "browser (webkit)" :exit t)
+                               ("bb" rdm/picofeedr-search-browse-open    "browser (default)" :exit t))
 
   (hydra-picofeedr-search-filter (nil nil)
-                              "elfeed filters"
-                              ("u" (picofeedr-search-set-filter "after:4w tag:unread -tag:junk")  "all unread")
-                              ("a" (picofeedr-search-set-filter "after:4w -tag:junk")  "all entries")
-                              ("n" (picofeedr-search-set-filter "after:4w tag:news&unread -tag:later|junk")  "news")
-                              ("N" (picofeedr-search-set-filter "after:4w tag:news -tag:junk")  "news(all)")
-                              ("l" (picofeedr-search-set-filter "tag:later&unread")  "later")
-                              ("L" (picofeedr-search-set-filter "tag:later -tag:unread")  "later(read)")
-                              ("c" (picofeedr-search-set-filter "after:6w tag:comic&unread -tag:later")  "comic")
-                              ("C" (picofeedr-search-set-filter "after:6w tag:comic -tag:unread")  "comic(all)")
-                              ("v" (picofeedr-search-set-filter "after:4w tag:YouTube&unread -tag:later") "YouTube")
-                              ("V" (picofeedr-search-set-filter "after:4w tag:YouTube") "YouTube(all)")
-                              ("s" (picofeedr-search-set-filter "tag:star")  "starred"))
-
+                                 "elfeed filters"
+                                 ("u" (picofeedr-search-set-filter "after:4w tag:unread -tag:junk")  "all unread")
+                                 ("a" (picofeedr-search-set-filter "after:4w -tag:junk")  "all entries")
+                                 ("n" (picofeedr-search-set-filter "after:4w tag:news&unread -tag:later|junk")  "news")
+                                 ("N" (picofeedr-search-set-filter "after:4w tag:news -tag:junk")  "news(all)")
+                                 ("l" (picofeedr-search-set-filter "tag:later&unread")  "later")
+                                 ("L" (picofeedr-search-set-filter "tag:later -tag:unread")  "later(read)")
+                                 ("c" (picofeedr-search-set-filter "after:6w tag:comic&unread -tag:later")  "comic")
+                                 ("C" (picofeedr-search-set-filter "after:6w tag:comic -tag:unread")  "comic(all)")
+                                 ("v" (picofeedr-search-set-filter "after:4w tag:YouTube&unread -tag:later") "YouTube")
+                                 ("V" (picofeedr-search-set-filter "after:4w tag:YouTube") "YouTube(all)")
+                                 ("s" (picofeedr-search-set-filter "tag:star")  "starred"))
   )
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
